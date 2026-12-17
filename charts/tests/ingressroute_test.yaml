@@ -39,6 +39,10 @@ tests:
               - kind: Rule
                 match: Host(`sonar.example.test`)
                 services: [{name: sonarqube, port: 9000}]
+              - kind: Rule
+                match: Host(`sonar.example.test`) && Path(`/oauth2/callback/saml`)
+                priority: 200
+                services: [{name: sonarqube, port: 9000}]
             tls:
               secretName: ci-tls
   - it: uses the dev host and TLS secret and targets the upstream Service port, not the Pod port
@@ -53,6 +57,13 @@ tests:
           value:
             kind: Rule
             match: Host(`sonar.dev.raulstechtips.dev`)
+            services: [{name: sonar-dev-service, port: 9444}]
+      - equal:
+          path: spec.routes[1]
+          value:
+            kind: Rule
+            match: Host(`sonar.dev.raulstechtips.dev`) && Path(`/oauth2/callback/saml`)
+            priority: 200
             services: [{name: sonar-dev-service, port: 9444}]
       - equal:
           path: spec.tls.secretName

@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Route the exact SAML callback on the Sonar host to SonarQube ahead of the shared oauth2-proxy route.
   - Generate Sonar's monitoring passcode on install and reuse the Kubernetes Secret on Helm upgrades.
   - Add production and dev resource profiles without CPU limits or custom node labels, with three Longhorn replicas in production and one in dev for the Sonar volume.
   - Add the README with operator prerequisites, admin bootstrap, readiness checks and Keycloak SAML setup.

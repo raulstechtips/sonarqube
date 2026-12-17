@@ -17,6 +17,13 @@ spec:
       services:
         - name: {{ include "sonarqube.fullname" $app }}
           port: {{ $app.Values.service.externalPort }}
+    # Only the Sonar callback must take precedence over the shared /oauth2/ route.
+    - kind: Rule
+      match: {{ printf "Host(`%s`) && Path(`/oauth2/callback/saml`)" $route.host | quote }}
+      priority: 200
+      services:
+        - name: {{ include "sonarqube.fullname" $app }}
+          port: {{ $app.Values.service.externalPort }}
   tls:
     secretName: {{ required "ingressRoute.tlsSecretName is required" $route.tlsSecretName }}
 {{- end }}
