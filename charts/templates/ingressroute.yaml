@@ -1,4 +1,4 @@
-{{- $route := .Values.ingressRoute }}
+{{- $route := .Values.ingressRoute | default dict }}
 {{- if $route.enabled }}
 {{- $app := index .Subcharts "sonarqube" }}
 apiVersion: traefik.io/v1alpha1

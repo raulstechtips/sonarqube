@@ -11,7 +11,7 @@
     },
     "ingressRoute": {
       "type": "object",
-      "required": ["enabled", "host", "tlsSecretName", "ingressClass", "entryPoints"],
+      "required": ["enabled", "ingressClass", "entryPoints"],
       "properties": {
         "enabled": { "type": "boolean" },
         "host": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$" },

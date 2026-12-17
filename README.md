@@ -31,7 +31,8 @@ The upstream chart's `appVersion` of `2026.6.0` is the paid Server version. This
 
 - One SonarQube StatefulSet replica named `sonarqube`, behind a `ClusterIP` Service on port `9000`.
 - A dedicated CNPG cluster named `sonarqube-cnpg-cluster`, with database and owner `app`.
-- A persistent volume of `32Gi` with `ReadWriteOnce` access for SonarQube data.
+- A `ReadWriteOnce` Longhorn volume for SonarQube data: `30Gi` in production and `32Gi` in dev to preserve the existing claim. CNPG uses separate volumes.
+- The production Sonar container requests 2 CPUs and `4Gi` memory with a `9Gi` memory limit. Dev requests `500m` CPU and `2Gi` memory with a `5Gi` memory limit. Neither profile sets a CPU limit or requires custom node labels.
 - An init container `install-branch-plugin` that downloads and verifies the community branch plugin.
 - In the `prod` profile only, a `NetworkPolicy` named `sonarqube-sonarqube`.
 - An optional `IngressRoute`. It is off by default.
@@ -81,15 +82,7 @@ The same selector must be in `cnpg-cluster.networkPolicy.clients`. The render fa
 
 ### Route
 
-| Key | Prod value (`values.yaml`) | Dev value (`overrides.yaml`) |
-|---|---|---|
-| `ingressRoute.enabled` | `false` | `false` |
-| `ingressRoute.host` | `sonar.prod.raulstechtips.dev` | `sonar.dev.raulstechtips.dev` |
-| `ingressRoute.tlsSecretName` | `prod-raulstechtips-tls` | `dev-raulstechtips-tls` |
-| `ingressRoute.ingressClass` | `traefik-external` | `traefik-external` |
-| `ingressRoute.entryPoints` | `[websecure]` | `[websecure]` |
-
-Set `ingressRoute.enabled: true` to route HTTPS traffic to Service `sonarqube` on port `9000`.
+The shared route defaults are `traefik-external` and `websecure`. No route is enabled by default. The dev overrides enable the route for `sonar.dev.raulstechtips.dev` and select TLS Secret `dev-raulstechtips-tls`. It targets Service `sonarqube` on port `9000`.
 
 ## Operator prerequisites
 
@@ -97,13 +90,12 @@ Do these steps before the first install. None of them is done by the chart or by
 
 1. Create namespace `sonarqube` on the dev cluster. Jenkins does not create it.
 2. Make sure the CNPG operator and its CRDs are installed.
-3. Make sure StorageClass `longhorn-storage-class-replicas-1` exists on dev. Choose an approved StorageClass for prod.
-4. Label each prepared node with `sonarqube=true`. The chart schedules SonarQube only on these nodes.
-5. On each prepared node, set `vm.max_map_count` to `524288` or more and `fs.file-max` to `131072` or more. The container must get at least `131072` file descriptors and `8192` threads.
-6. Make sure the nodes can pull the SonarQube and curl images, and that Jenkins can pull both chart dependencies.
-7. Create Secret `sonarqube-monitoring-passcode` in namespace `sonarqube` with a nonempty key `SONAR_WEB_SYSTEMPASSCODE`. Use your approved secret delivery method. Do not write the value to Git, CI values or a file on disk. This passcode is not the admin password and not a scanner token.
-8. For prod only: make sure Secret `raulstechtips-internal-ca-key-pair` and `ClusterIssuer` `raulstechtips-internal-ca-issuer` exist.
-9. Before you enable the route: make sure DNS, the TLS Secret in namespace `sonarqube`, and the Traefik controller and CRDs exist.
+3. The Sonar volume uses `longhorn-storage-class-replicas-1` (one replica) on dev and `longhorn-default-storage-class` (three replicas) in production.
+4. Sonar requires `vm.max_map_count` of at least `524288` and `fs.file-max` of at least `131072` on the worker. The container must get at least `131072` file descriptors and `8192` threads.
+5. Make sure the nodes can pull the SonarQube and curl images, and that Jenkins can pull both chart dependencies.
+6. Create Secret `sonarqube-monitoring-passcode` in namespace `sonarqube` with a nonempty key `SONAR_WEB_SYSTEMPASSCODE`. Use your approved secret delivery method. Do not write the value to Git, CI values or a file on disk. This passcode is not the admin password and not a scanner token.
+7. For prod only: make sure Secret `raulstechtips-internal-ca-key-pair` and `ClusterIssuer` `raulstechtips-internal-ca-issuer` exist.
+8. Before you enable the route: make sure DNS, the TLS Secret in namespace `sonarqube`, and the Traefik controller and CRDs exist.
 
 ## Jenkins dev install
 
@@ -140,9 +132,9 @@ Removing the release is a separate step that needs operator approval. Plan datab
 
 ## Bootstrap without exposing the default admin
 
-SonarQube starts with a default `admin` account. Keep the route off until you change its password.
+SonarQube starts with a default `admin` account. Change its password on first login. For a private bootstrap instead of the enabled dev route:
 
-1. Install with `ingressRoute.enabled: false`. This is the default.
+1. Set `ingressRoute.enabled: false` in the dev overrides before install.
 2. Open an authorized port-forward to Service `sonarqube` on port `9000`:
 
    ```sh

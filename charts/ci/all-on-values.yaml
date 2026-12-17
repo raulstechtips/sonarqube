@@ -3,3 +3,5 @@ global:
   activeProfile: prod
 ingressRoute:
   enabled: true
+  host: sonar.example.test
+  tlsSecretName: ci-tls

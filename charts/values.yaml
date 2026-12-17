@@ -3,8 +3,6 @@ activeProfile: prod
 
 ingressRoute:
   enabled: false
-  host: sonar.prod.raulstechtips.dev
-  tlsSecretName: prod-raulstechtips-tls
   ingressClass: traefik-external
   entryPoints: [websecure]
 
@@ -45,10 +43,16 @@ sonarqube:
   monitoringPasscodeSecretKey: SONAR_WEB_SYSTEMPASSCODE
   persistence:
     enabled: true
-    size: 32Gi
+    size: 30Gi
+    storageClass: longhorn-default-storage-class
     accessMode: ReadWriteOnce
-  nodeSelector:
-    sonarqube: "true"
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      cpu: null # Remove the upstream CPU limit.
+      memory: 9Gi
   initSysctl:
     enabled: false
   initFs:

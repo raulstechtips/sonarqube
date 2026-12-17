@@ -9,18 +9,19 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-  - it: does not expose a fresh dev install
+  - it: exposes a dev install
     values: [../overrides.yaml]
     asserts:
       - hasDocuments:
-          count: 0
-  - it: renders the route with only the enable switch
+          count: 1
+  - it: can disable the configured dev route
+    values: [../overrides.yaml]
     set:
-      ingressRoute.enabled: true
+      ingressRoute.enabled: false
     asserts:
       - hasDocuments:
-          count: 1
-  - it: routes the production hostname over the external TLS entry point
+          count: 0
+  - it: routes an explicitly configured hostname over the external TLS entry point
     values: [../ci/all-on-values.yaml]
     asserts:
       - isAPIVersion:
@@ -36,10 +37,10 @@ tests:
             entryPoints: [websecure]
             routes:
               - kind: Rule
-                match: Host(`sonar.prod.raulstechtips.dev`)
+                match: Host(`sonar.example.test`)
                 services: [{name: sonarqube, port: 9000}]
             tls:
-              secretName: prod-raulstechtips-tls
+              secretName: ci-tls
   - it: uses the dev host and TLS secret and targets the upstream Service port, not the Pod port
     values: [../overrides.yaml]
     set:

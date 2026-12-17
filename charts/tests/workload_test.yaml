@@ -7,7 +7,7 @@ release:
   name: sonarqube
   namespace: sonarqube
 tests:
-  - it: runs one pinned Community Build replica with prepared nodes and persistent storage
+  - it: runs one pinned Community Build replica without a node selector
     template: charts/sonarqube/templates/sonarqube-sts.yaml
     asserts:
       - isKind:
@@ -21,9 +21,8 @@ tests:
       - matchRegex:
           path: spec.template.spec.containers[0].image
           pattern: '(^|/)sonarqube:26\.12\.0\.136340-community$'
-      - equal:
+      - isNull:
           path: spec.template.spec.nodeSelector
-          value: {sonarqube: "true"}
       - contains:
           path: spec.template.spec.volumes
           content:
