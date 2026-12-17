@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Generate Sonar's monitoring passcode on install and reuse the Kubernetes Secret on Helm upgrades.
   - Add production and dev resource profiles without CPU limits or custom node labels, with three Longhorn replicas in production and one in dev for the Sonar volume.
   - Add the README with operator prerequisites, admin bootstrap, readiness checks and Keycloak SAML setup.
   - Add the Jenkins pipeline on `jenkins-shared-library@1.0.0` with Helm tests, Trivy and Opengrep scans and a dev install that uses `overrides.yaml`.

@@ -93,9 +93,10 @@ Do these steps before the first install. None of them is done by the chart or by
 3. The Sonar volume uses `longhorn-storage-class-replicas-1` (one replica) on dev and `longhorn-default-storage-class` (three replicas) in production.
 4. Sonar requires `vm.max_map_count` of at least `524288` and `fs.file-max` of at least `131072` on the worker. The container must get at least `131072` file descriptors and `8192` threads.
 5. Make sure the nodes can pull the SonarQube and curl images, and that Jenkins can pull both chart dependencies.
-6. Create Secret `sonarqube-monitoring-passcode` in namespace `sonarqube` with a nonempty key `SONAR_WEB_SYSTEMPASSCODE`. Use your approved secret delivery method. Do not write the value to Git, CI values or a file on disk. This passcode is not the admin password and not a scanner token.
-7. For prod only: make sure Secret `raulstechtips-internal-ca-key-pair` and `ClusterIssuer` `raulstechtips-internal-ca-issuer` exist.
-8. Before you enable the route: make sure DNS, the TLS Secret in namespace `sonarqube`, and the Traefik controller and CRDs exist.
+6. For prod only: make sure Secret `raulstechtips-internal-ca-key-pair` and `ClusterIssuer` `raulstechtips-internal-ca-issuer` exist.
+7. Before you enable the route: make sure DNS, the TLS Secret in namespace `sonarqube`, and the Traefik controller and CRDs exist.
+
+Helm creates `sonarqube-monitoring-passcode` with a random `SONAR_WEB_SYSTEMPASSCODE` on install and reuses it on Helm upgrades. You do not supply this value. It is not the admin password or a scanner token.
 
 ## Jenkins dev install
 
