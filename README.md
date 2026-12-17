@@ -8,7 +8,7 @@ This document describes the configuration in this repository. It does not record
 
 | Path | Purpose |
 |---|---|
-| `Jenkinsfile` | Loads `jenkins-shared-library@1.1.0` and calls `clusterConfigurablePipeline()`. |
+| `Jenkinsfile` | Loads `jenkins-shared-library@1.2.0` and calls `clusterConfigurablePipeline()`. |
 | `project-pipeline-config.yaml` | Jenkins project settings. |
 | `charts/Chart.yaml` | Wrapper chart `sonarqube` and its two pinned dependencies. |
 | `charts/values.yaml` | Production defaults (`activeProfile: prod`). |

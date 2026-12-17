@@ -23,4 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Add a dedicated CNPG database `sonarqube-cnpg-cluster` with JDBC credentials from its generated Secret.
   - Add the SonarQube Community Build `26.12.0.136340` wrapper chart on upstream chart `2026.6.1000`.
 
+### Changed
+
+- [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
+
 [Unreleased]: https://github.com/raulstechtips/sonarqube/compare/48fe2df95f2993f0dcf2afd710c1d7bafe46818e...HEAD
