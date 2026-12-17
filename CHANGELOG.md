@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Enable the Jenkins package upload stage for the SonarQube Helm chart in GHCR.
   - Install the branch plugin and matching web files from one digest-pinned init image that Jenkins discovers in the rendered chart.
   - Route the exact SAML callback on the Sonar host to SonarQube ahead of the shared oauth2-proxy route.
   - Generate Sonar's monitoring passcode on install and reuse the Kubernetes Secret on Helm upgrades.
