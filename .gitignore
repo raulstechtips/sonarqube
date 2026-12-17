@@ -1,0 +1,8 @@
+charts/charts/
+.omo/
+.pipeline/
+*.secret.yaml
+*.secrets.yaml
+.env
+.env.*
+!.env.example

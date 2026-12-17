@@ -1,0 +1,145 @@
+# Set global.activeProfile to switch both the wrapper and CNPG.
+activeProfile: prod
+
+ingressRoute:
+  enabled: false
+  # Set only after rotating the default admin password on this database.
+  adminPasswordRotated: false
+  host: sonar.prod.raulstechtips.dev
+  tlsSecretName: prod-raulstechtips-tls
+  ingressClass: traefik-external
+  entryPoints: [websecure]
+
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+  # Supply approved ipBlock entries (cidr and optional except) in production
+  # deployment values. Include both GitHub and its asset redirect destinations.
+  # No HTTPS egress is granted by default.
+  pluginHttpsEgress: []
+
+sonarqube:
+  fullnameOverride: sonarqube
+  community:
+    enabled: true
+    buildNumber: "26.12.0.136340"
+  deploymentType: StatefulSet
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    externalPort: 9000
+    internalPort: 9000
+  ingress:
+    enabled: false
+  httproute:
+    enabled: false
+  networkPolicy:
+    enabled: false
+  jdbcOverwrite:
+    enabled: true
+    jdbcUrl: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=verify-full&sslrootcert=/etc/sonarqube/db-ca/ca.crt
+    jdbcUsername: app
+    jdbcSecretName: sonarqube-cnpg-cluster-app
+    jdbcSecretPasswordKey: password
+  monitoringPasscodeSecretName: sonarqube-monitoring-passcode
+  monitoringPasscodeSecretKey: SONAR_WEB_SYSTEMPASSCODE
+  persistence:
+    enabled: true
+    size: 32Gi
+    accessMode: ReadWriteOnce
+  nodeSelector:
+    sonarqube: "true"
+  initSysctl:
+    enabled: false
+  initFs:
+    enabled: false
+  elasticsearch:
+    configureNode: false
+    bootstrapChecks: true
+  serviceAccount:
+    automountToken: false
+  securityContext:
+    fsGroup: 0
+  containerSecurityContext: &restricted
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 0
+    seccompProfile:
+      type: RuntimeDefault
+    capabilities:
+      drop: [ALL]
+  sonarProperties:
+    sonar.web.javaAdditionalOpts: "-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.12.0.jar=web"
+    sonar.ce.javaAdditionalOpts: "-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26.12.0.jar=ce"
+  extraVolumes:
+    - name: branch-webapp
+      emptyDir:
+        sizeLimit: 100Mi
+    - name: db-ca
+      secret:
+        secretName: raulstechtips-internal-ca-key-pair
+        # Dev uses CNPG's own certificate. Prod's verify-full requires this file.
+        optional: true
+        items:
+          - key: ca.crt
+            path: ca.crt
+  extraVolumeMounts:
+    - name: branch-webapp
+      mountPath: /opt/sonarqube/web
+      subPath: content
+      readOnly: true
+    - name: db-ca
+      mountPath: /etc/sonarqube/db-ca
+      readOnly: true
+  # Upstream plugins.install does not verify downloads. Verify both assets
+  # before installing either of them.
+  extraInitContainers:
+    - name: install-branch-plugin
+      image: docker.io/curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+      securityContext:
+        <<: *restricted
+        readOnlyRootFilesystem: true
+      command: [sh, -ec]
+      args:
+        - |
+          umask 022
+          base=https://github.com/mc1arke/sonarqube-community-branch-plugin/releases/download/26.12.0
+          jar=sonarqube-community-branch-plugin-26.12.0.jar
+          zip=sonarqube-webapp.zip
+          cd /web
+          rm -rf content
+          for asset in "$jar" "$zip"; do
+            curl --disable --fail --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' \
+              --connect-timeout 15 --max-time 120 --retry 2 \
+              --output "$asset" "$base/$asset"
+          done
+          printf '%s  %s\n' '7e2e3231ffb9562b90cbf52957ca1e0c7ff1d2b46c8ab7ebfa397b285e29b48c' "$jar" \
+            '10cb924e61bb35359ee05c63093fa3ace1b368fe36a8f310d3acdbc45dc16c00' "$zip" \
+            | sha256sum -c -
+          mkdir content
+          unzip -q "$zip" -d content
+          test -f content/WEB-INF/web.xml
+          rm -f /plugins/sonarqube-community-branch-plugin-*.jar
+          mv "$jar" "/plugins/$jar"
+          rm "$zip"
+      volumeMounts:
+        - name: branch-webapp
+          mountPath: /web
+        - name: sonarqube
+          mountPath: /plugins
+          subPath: extensions/plugins
+
+cnpg-cluster:
+  fullnameOverride: sonarqube-cnpg-cluster
+  bootstrap:
+    database: app
+    owner: app
+  networkPolicy:
+    clients:
+      - matchLabels:
+          app: sonarqube
+          release: sonarqube

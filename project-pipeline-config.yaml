@@ -1,0 +1,11 @@
+project-config:
+  project-name: sonarqube
+  project-namespace: sonarqube
+  helm-overrides:
+    - overrides.yaml
+  pipeline-steps:
+    helm-test: true
+    trivy-scan: true
+    opengrep-scan: true
+    helm-install: true
+    helm-clean-install: false

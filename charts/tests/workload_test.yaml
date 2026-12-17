@@ -1,0 +1,97 @@
+suite: SonarQube service, restricted workload, and branch plugin
+templates:
+  - charts/sonarqube/templates/sonarqube-sts.yaml
+  - charts/sonarqube/templates/service.yaml
+  - charts/sonarqube/templates/config.yaml
+release:
+  name: sonarqube
+  namespace: sonarqube
+tests:
+  - it: runs one pinned Community Build replica with prepared nodes and persistent storage
+    template: charts/sonarqube/templates/sonarqube-sts.yaml
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.selector.matchLabels
+          value: {app: sonarqube, release: sonarqube}
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: '(^|/)sonarqube:26\.12\.0\.136340-community$'
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value: {sonarqube: "true"}
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: sonarqube
+            persistentVolumeClaim: {claimName: sonarqube}
+  - it: exposes a ClusterIP Service for the SonarQube Pods on port 9000
+    template: charts/sonarqube/templates/service.yaml
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.selector
+          value: {app: sonarqube, release: sonarqube}
+      - equal:
+          path: spec.ports[0].port
+          value: 9000
+  - it: runs only restricted init containers, including in dev
+    template: charts/sonarqube/templates/sonarqube-sts.yaml
+    values: [../overrides.yaml]
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value: &restricted
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 0
+            seccompProfile: {type: RuntimeDefault}
+            capabilities: {drop: [ALL]}
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext
+          value: &restrictedInit
+            <<: *restricted
+            readOnlyRootFilesystem: true
+      - equal:
+          path: spec.template.spec.initContainers[1].securityContext
+          value: *restrictedInit
+  - it: verifies both pinned branch plugin assets over HTTPS before publishing to SonarQube
+    template: charts/sonarqube/templates/sonarqube-sts.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].command
+          value: [sh, -ec]
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: '(?s)releases/download/26\.12\.0.*--proto ''=https'' --proto-redir ''=https''.*7e2e3231ffb9562b90cbf52957ca1e0c7ff1d2b46c8ab7ebfa397b285e29b48c'' "\$jar".*10cb924e61bb35359ee05c63093fa3ace1b368fe36a8f310d3acdbc45dc16c00'' "\$zip".*sha256sum -c -.*unzip.*mv "\$jar"'
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: {name: sonarqube, mountPath: /plugins, subPath: extensions/plugins}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: branch-webapp, mountPath: /opt/sonarqube/web, subPath: content, readOnly: true}
+  - it: loads the same branch plugin into both JVMs and keeps Elasticsearch bootstrap checks on
+    template: charts/sonarqube/templates/config.yaml
+    asserts:
+      - matchRegex:
+          path: data["sonar.properties"]
+          pattern: '(?m)^sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.12\.0\.jar=ce$'
+      - matchRegex:
+          path: data["sonar.properties"]
+          pattern: '(?m)^sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.12\.0\.jar=web$'
+      - notMatchRegex:
+          path: data["sonar.properties"]
+          pattern: '(?m)^sonar\.es\.bootstrap\.checks\.disable=true$'

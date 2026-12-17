@@ -1,0 +1,6 @@
+# Render-only fixture for CI. Not an attestation for a live database.
+global:
+  activeProfile: prod
+ingressRoute:
+  enabled: true
+  adminPasswordRotated: true

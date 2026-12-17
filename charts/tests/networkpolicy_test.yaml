@@ -1,0 +1,61 @@
+suite: SonarQube and CNPG traffic isolation
+templates:
+  - templates/networkpolicy.yaml
+  - charts/cnpg-cluster/templates/networkpolicy.yaml
+release:
+  name: sonarqube
+  namespace: sonarqube
+tests:
+  - it: does not install either policy in dev even when local profiles default to prod
+    values: [../overrides.yaml]
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: isolates the upstream Pod selector and only permits Traefik, DNS and PostgreSQL by default
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec
+          value:
+            podSelector:
+              matchLabels: {app: sonarqube, release: sonarqube}
+            policyTypes: [Ingress, Egress]
+            ingress:
+              - from:
+                  - namespaceSelector:
+                      matchLabels: {kubernetes.io/metadata.name: traefik}
+                    podSelector:
+                      matchLabels: {app.kubernetes.io/name: traefik}
+                ports: [{port: 9000, protocol: TCP}]
+            egress:
+              - to:
+                  - namespaceSelector:
+                      matchLabels: {kubernetes.io/metadata.name: kube-system}
+                    podSelector:
+                      matchLabels: {k8s-app: kube-dns}
+                ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+              - to:
+                  - podSelector:
+                      matchLabels: {cnpg.io/cluster: sonarqube-cnpg-cluster}
+                ports: [{port: 5432, protocol: TCP}]
+  - it: allows the exact SonarQube selector to connect to PostgreSQL on 5432
+    template: charts/cnpg-cluster/templates/networkpolicy.yaml
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value: {cnpg.io/cluster: sonarqube-cnpg-cluster}
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector:
+                  matchLabels: {app: sonarqube, release: sonarqube}
+            ports: [{port: 5432, protocol: TCP}]
+  - it: rejects a production release whose Pods would not match the CNPG client's selector
+    template: templates/networkpolicy.yaml
+    release:
+      name: other-sonar
+    asserts:
+      - failedTemplate:
+          errorMessage: cnpg-cluster.networkPolicy.clients must include the exact SonarQube selector; use release sonarqube or update it for your release

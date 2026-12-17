@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## [Unreleased]
+
+### Added
+
+- [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Add the README with operator prerequisites, admin bootstrap, readiness checks and Keycloak SAML setup.
+  - Add the Jenkins pipeline on `jenkins-shared-library@1.0.0` with Helm tests, Trivy and Opengrep scans and a dev install that uses `overrides.yaml`.
+  - Add dev overrides with one CNPG instance, `longhorn-storage-class-replicas-1` storage and the `sonar.dev.raulstechtips.dev` host.
+  - Add a production NetworkPolicy that allows Traefik ingress on port 9000, DNS, CNPG on port 5432 and optional plugin HTTPS egress.
+  - Add an optional Traefik IngressRoute that renders only after the default admin password is rotated.
+  - Add the verified community branch plugin `26.12.0` install through a non-root init container.
+  - Add a dedicated CNPG database `sonarqube-cnpg-cluster` with JDBC credentials from its generated Secret.
+  - Add the SonarQube Community Build `26.12.0.136340` wrapper chart on upstream chart `2026.6.1000`.

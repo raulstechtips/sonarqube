@@ -1,0 +1,25 @@
+global:
+  activeProfile: dev
+
+ingressRoute:
+  # Rotate the default admin password through an authorized port-forward first.
+  enabled: false
+  host: sonar.dev.raulstechtips.dev
+  tlsSecretName: dev-raulstechtips-tls
+
+sonarqube:
+  persistence:
+    storageClass: longhorn-storage-class-replicas-1
+  jdbcOverwrite:
+    jdbcUrl: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=require
+
+cnpg-cluster:
+  instances: 1
+  storage:
+    storageClass: longhorn-storage-class-replicas-1
+  walStorage:
+    storageClass: longhorn-storage-class-replicas-1
+  tls:
+    enabled: false
+  backup:
+    enabled: false
