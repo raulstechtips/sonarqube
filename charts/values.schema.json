@@ -11,10 +11,9 @@
     },
     "ingressRoute": {
       "type": "object",
-      "required": ["enabled", "adminPasswordRotated", "host", "tlsSecretName", "ingressClass", "entryPoints"],
+      "required": ["enabled", "host", "tlsSecretName", "ingressClass", "entryPoints"],
       "properties": {
         "enabled": { "type": "boolean" },
-        "adminPasswordRotated": { "type": "boolean" },
         "host": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$" },
         "tlsSecretName": { "type": "string", "minLength": 1 },
         "ingressClass": { "type": "string", "minLength": 1 },

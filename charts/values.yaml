@@ -3,8 +3,6 @@ activeProfile: prod
 
 ingressRoute:
   enabled: false
-  # Set only after rotating the default admin password on this database.
-  adminPasswordRotated: false
   host: sonar.prod.raulstechtips.dev
   tlsSecretName: prod-raulstechtips-tls
   ingressClass: traefik-external

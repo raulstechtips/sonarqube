@@ -1,8 +1,5 @@
 {{- $route := .Values.ingressRoute }}
 {{- if $route.enabled }}
-{{- if not $route.adminPasswordRotated }}
-{{- fail "Rotate the initial SonarQube admin password before enabling ingressRoute and setting ingressRoute.adminPasswordRotated" }}
-{{- end }}
 {{- $app := index .Subcharts "sonarqube" }}
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

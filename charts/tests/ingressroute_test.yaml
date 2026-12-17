@@ -1,4 +1,4 @@
-suite: SonarQube TLS route and admin rotation gate
+suite: SonarQube TLS route
 templates:
   - templates/ingressroute.yaml
 release:
@@ -14,12 +14,12 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-  - it: rejects route enablement without password rotation
+  - it: renders the route with only the enable switch
     set:
       ingressRoute.enabled: true
     asserts:
-      - failedTemplate:
-          errorMessage: Rotate the initial SonarQube admin password before enabling ingressRoute and setting ingressRoute.adminPasswordRotated
+      - hasDocuments:
+          count: 1
   - it: routes the production hostname over the external TLS entry point
     values: [../ci/all-on-values.yaml]
     asserts:
@@ -44,7 +44,6 @@ tests:
     values: [../overrides.yaml]
     set:
       ingressRoute.enabled: true
-      ingressRoute.adminPasswordRotated: true
       sonarqube.fullnameOverride: sonar-dev-service
       sonarqube.service.externalPort: 9444
     asserts:

@@ -89,7 +89,7 @@ The same selector must be in `cnpg-cluster.networkPolicy.clients`. The render fa
 | `ingressRoute.ingressClass` | `traefik-external` | `traefik-external` |
 | `ingressRoute.entryPoints` | `[websecure]` | `[websecure]` |
 
-The route sends traffic to Service `sonarqube` on port `9000`. The render fails if `ingressRoute.enabled` is `true` and `ingressRoute.adminPasswordRotated` is not `true`. This gate keeps the default admin account off the public route.
+Set `ingressRoute.enabled: true` to route HTTPS traffic to Service `sonarqube` on port `9000`.
 
 ## Operator prerequisites
 
@@ -150,7 +150,7 @@ SonarQube starts with a default `admin` account. Keep the route off until you ch
    ```
 
 3. Log in at `http://localhost:9000` and change the admin password at once. Keep the new password in your password manager only.
-4. Set `ingressRoute.enabled: true` and `ingressRoute.adminPasswordRotated: true` in the deployment values, then upgrade.
+4. When you are ready to expose the dashboard, set `ingressRoute.enabled: true` and upgrade.
 
 ## Readiness checks
 
