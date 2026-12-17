@@ -46,13 +46,11 @@ spec:
               cnpg.io/cluster: {{ include "cnpg-cluster.fullname" $db }}
       ports:
         - {port: 5432, protocol: TCP}
-    {{- with .Values.networkPolicy.pluginHttpsEgress }}
     - to:
-        {{- range . }}
         - ipBlock:
-            {{- toYaml . | nindent 12 }}
-        {{- end }}
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml .Values.networkPolicy.publicEgress.except | nindent 14 }}
       ports:
         - {port: 443, protocol: TCP}
-    {{- end }}
 {{- end }}

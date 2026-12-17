@@ -33,190 +33,52 @@ The upstream chart's `appVersion` of `2026.6.0` is the paid Server version. This
 - A dedicated CNPG cluster named `sonarqube-cnpg-cluster`, with database and owner `app`.
 - A `ReadWriteOnce` Longhorn volume for SonarQube data: `30Gi` in production and `32Gi` in dev to preserve the existing claim. CNPG uses separate volumes.
 - The production Sonar container requests 2 CPUs and `4Gi` memory with a `9Gi` memory limit. Dev requests `500m` CPU and `2Gi` memory with a `5Gi` memory limit. Neither profile sets a CPU limit or requires custom node labels.
-- An init container `install-branch-plugin` that downloads and verifies the community branch plugin.
+- An init container `install-branch-plugin` that copies the plugin and web files from its pinned image.
 - In the `prod` profile only, a `NetworkPolicy` named `sonarqube-sonarqube`.
 - An optional `IngressRoute`. It is off by default.
 
 The upstream ingress, HTTPRoute and network policy stay off. The wrapper owns the route and the policy.
 
-### Database connection
-
-SonarQube connects as user `app`. It reads the password from Secret `sonarqube-cnpg-cluster-app`, key `password`. CNPG creates this Secret, so no database password is in the values.
-
-| Profile | `sonarqube.jdbcOverwrite.jdbcUrl` |
-|---|---|
-| prod | `jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=verify-full&sslrootcert=/etc/sonarqube/db-ca/ca.crt` |
-| dev | `jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=require` |
-
-In prod, the Pod mounts only the `ca.crt` key of Secret `raulstechtips-internal-ca-key-pair` at `/etc/sonarqube/db-ca`. The CA private key is not mounted. CNPG TLS in prod also needs the `ClusterIssuer` `raulstechtips-internal-ca-issuer`.
-
 ### Branch plugin
 
 The plugin is the third-party `mc1arke/sonarqube-community-branch-plugin` version `26.12.0`. SonarSource does not maintain or support it.
 
-The init container uses `docker.io/curlimages/curl:8.17.0`, pinned by digest. It downloads the JAR and `sonarqube-webapp.zip` over HTTPS only, then checks both SHA-256 sums before it installs either file:
+Set the installer image tag and digest in `charts/values.yaml` under `sonarqube.extraInitContainers`. Select a release compatible with the official SonarQube runtime. Jenkins discovers the installer image in the rendered chart and passes that digest to its Trivy image scan. No separate scan inventory is required.
 
-| Asset | SHA-256 |
-|---|---|
-| `sonarqube-community-branch-plugin-26.12.0.jar` | `7e2e3231ffb9562b90cbf52957ca1e0c7ff1d2b46c8ab7ebfa397b285e29b48c` |
-| `sonarqube-webapp.zip` | `10cb924e61bb35359ee05c63093fa3ace1b368fe36a8f310d3acdbc45dc16c00` |
+The installer copies the JAR to `extensions/plugins/sonarqube-community-branch-plugin.jar` on the data volume. Both JVM agents use this stable filename. It copies the matching web files to an `emptyDir` that the main container mounts read-only at `/opt/sonarqube/web`. The installer needs no GitHub download at startup.
 
-The JAR goes into `extensions/plugins` on the data volume. The web ZIP is extracted into an `emptyDir` and mounted read-only at `/opt/sonarqube/web`. `sonar.web.javaAdditionalOpts` and `sonar.ce.javaAdditionalOpts` load the JAR as a Java agent. If you change the plugin version, change the JAR name, both agent paths and both checksums together.
-
-The Pod needs HTTPS egress to GitHub and its asset redirect hosts. In prod, no HTTPS egress is allowed by default. Add approved `ipBlock` entries to `networkPolicy.pluginHttpsEgress`, or use an approved mirror.
-
-### Security settings
-
-All containers run as UID `1000`, GID `0`, non-root, with the `RuntimeDefault` seccomp profile, no privilege escalation and all capabilities dropped. The init container also has a read-only root filesystem. `initSysctl` and `initFs` are off, so the chart does not change node settings. Elasticsearch bootstrap checks stay on. The service account token is not mounted.
-
-### Production network policy
-
-The policy selects Pods with `app: sonarqube` and `release: sonarqube`. It allows:
-
-- Ingress on TCP `9000` from Pods with `app.kubernetes.io/name: traefik` in namespace `traefik`.
-- Egress to `kube-dns` in `kube-system` on TCP and UDP `53`.
-- Egress to the CNPG Pods on TCP `5432`.
-- Egress on TCP `443` only to the entries in `networkPolicy.pluginHttpsEgress`.
-
-The same selector must be in `cnpg-cluster.networkPolicy.clients`. The render fails if it is missing. The render also fails if the wrapper and CNPG use different profiles. Set the profile with `global.activeProfile`.
-
-### Route
-
-The shared route defaults are `traefik-external` and `websecure`. No route is enabled by default. The dev overrides enable the route for `sonar.dev.raulstechtips.dev` and select TLS Secret `dev-raulstechtips-tls`. It targets Service `sonarqube` on port `9000`.
-
-## Operator prerequisites
-
-Do these steps before the first install. None of them is done by the chart or by Jenkins.
-
-1. Create namespace `sonarqube` on the dev cluster. Jenkins does not create it.
-2. Make sure the CNPG operator and its CRDs are installed.
-3. The Sonar volume uses `longhorn-storage-class-replicas-1` (one replica) on dev and `longhorn-default-storage-class` (three replicas) in production.
-4. Sonar requires `vm.max_map_count` of at least `524288` and `fs.file-max` of at least `131072` on the worker. The container must get at least `131072` file descriptors and `8192` threads.
-5. Make sure the nodes can pull the SonarQube and curl images, and that Jenkins can pull both chart dependencies.
-6. For prod only: make sure Secret `raulstechtips-internal-ca-key-pair` and `ClusterIssuer` `raulstechtips-internal-ca-issuer` exist.
-7. Before you enable the route: make sure DNS, the TLS Secret in namespace `sonarqube`, and the Traefik controller and CRDs exist.
-
-Helm creates `sonarqube-monitoring-passcode` with a random `SONAR_WEB_SYSTEMPASSCODE` on install and reuses it on Helm upgrades. You do not supply this value. It is not the admin password or a scanner token.
-
-## Jenkins dev install
-
-`project-pipeline-config.yaml` sets:
-
-| Key | Value |
-|---|---|
-| `project-name` | `sonarqube` |
-| `project-namespace` | `sonarqube` |
-| `helm-overrides` | `[overrides.yaml]` |
-| `pipeline-steps.helm-test` | `true` |
-| `pipeline-steps.trivy-scan` | `true` |
-| `pipeline-steps.opengrep-scan` | `true` |
-| `pipeline-steps.helm-install` | `true` |
-| `pipeline-steps.helm-clean-install` | `false` |
-
-Image build, chart upload and Argo deploy are not enabled. The wrapper uses the upstream image, so do not set `helm-image-tag-path`.
-
-Use the ordinary branch build `feature/DEVSECOPS-250-sonarqube` for this install. Do not run another eligible branch or PR job against the same release. Main and release builds do not install through this step. The library gets the dev kubeconfig from Infisical and runs the equivalent of:
-
-```sh
-helm upgrade -i sonarqube . -f overrides.yaml -n sonarqube --wait --timeout 10m
-```
-
-Know these effects before you start a build:
-
-- The release stays running after the build. Nothing removes it automatically.
-- A failed or timed-out install does not roll back.
-- Every branch build that installs this wrapper writes to the same release. Use only one trusted branch for dev installs.
-- Do not let another Helm release or Argo application manage the same objects.
-- Keep `helm-clean-install: false`. A clean install first uninstalls the release. This stops SonarQube and can remove the database resources that the chart manages.
-
-Removing the release is a separate step that needs operator approval. Plan database and PVC retention first.
-
-## Bootstrap without exposing the default admin
-
-SonarQube starts with a default `admin` account. Change its password on first login. For a private bootstrap instead of the enabled dev route:
-
-1. Set `ingressRoute.enabled: false` in the dev overrides before install.
-2. Open an authorized port-forward to Service `sonarqube` on port `9000`:
-
-   ```sh
-   kubectl --context dev-k3s -n sonarqube port-forward svc/sonarqube 9000:9000
-   ```
-
-3. Log in at `http://localhost:9000` and change the admin password at once. Keep the new password in your password manager only.
-4. When you are ready to expose the dashboard, set `ingressRoute.enabled: true` and upgrade.
-
-## Readiness checks
-
-`helm --wait` does not prove that the application works. After an authorized install, check:
-
-1. `helm status sonarqube -n sonarqube` and the events of the workloads.
-2. The CNPG cluster `sonarqube-cnpg-cluster` is ready.
-3. Pod `sonarqube-0` is ready, and the `install-branch-plugin` init container completed.
-4. `GET /api/system/status` returns `"status":"UP"`.
-5. One analysis of a non-main branch completes.
-
-To check data retention, upgrade the same release again. Then make sure the database and the test project are still present.
+In prod, the SonarQube Pod can reach GitHub and its release assets through the default public IPv4 egress rule on TCP 443. The rule is not limited to GitHub. `networkPolicy.publicEgress.except` excludes private, loopback and link-local ranges.
 
 ## Keycloak SAML login
 
 The chart does not configure SAML. Configure it in the SonarQube UI after bootstrap, under **Administration > Configuration > General Settings > Authentication > SAML**.
 
-### Keycloak client
+1. Identity provider certificate — from the command line
 
-In realm `raulstechtips`, create a SAML client with these settings:
-
-| Setting | Value |
-|---|---|
-| Client ID | `sonarqube` |
-| Valid redirect URI (dev) | `https://sonar.dev.raulstechtips.dev/oauth2/callback/saml` |
-| Valid redirect URI (prod) | `https://sonar.prod.raulstechtips.dev/oauth2/callback/saml` |
-| Sign documents | On |
-| Client signature required | On. Configure SonarQube to sign its requests. |
-
-Add protocol mappers for login, name, email and groups. Set the groups mapper attribute name to `groups` and turn off the full group path. Keycloak publishes the realm metadata at:
-
-`https://keycloak.prod.raulstechtips.dev/realms/raulstechtips/protocol/saml/descriptor`
-
-### SonarQube settings
-
-| Setting | Value |
-|---|---|
-| Application ID | `sonarqube` |
-| Provider ID | Realm entity ID from the descriptor |
-| SAML login URL | SSO URL from the descriptor |
-| Identity provider certificate | Signing certificate from the descriptor |
-| Group attribute | `groups` |
-
-In SonarQube, create groups `raulstechtips-system-admins` and `raulstechtips-developers`. The names must match the Keycloak groups exactly, because SonarQube syncs membership by name. Give `raulstechtips-system-admins` the global Administer System permission.
-
-### Public data and credentials
-
-The identity provider certificate is public. You can copy it from the descriptor.
-
-These values are credentials:
-
-- The SonarQube admin password.
-- The service provider private key, if you turn on request signing.
-- The monitoring passcode.
-- Scanner tokens for Jenkins.
-
-For this client, configure the PKCS#8 service provider private key and its matching X.509 certificate in SonarQube. Configure Keycloak to trust that public certificate. It is not the realm signing certificate.
-
-Enter credentials only in the SonarQube UI or through your secret delivery method. Do not commit them and do not write them to a file on disk.
-
-## Local checks
+This command copies the Keycloak realm signing certificate from its SAML metadata. Paste it into SonarQube’s Identity provider certificate field.
 
 ```sh
-cd charts
-helm dependency build .
-helm lint .
-helm unittest .
-helm template sonarqube . -n sonarqube -f overrides.yaml
-helm template sonarqube . -n sonarqube -f ci/all-on-values.yaml
+curl -fsS 'https://keycloak.prod.raulstechtips.dev/realms/raulstechtips/protocol/saml/descriptor' |
+   xmllint --xpath 'normalize-space((//*[local-name()="KeyDescriptor" and @use="signing"]//*[local-name()="X509Certificate"])[1])' - |
+   pbcopy
 ```
 
-## Known limits
+2. Service provider private key — convert the download to PKCS#8
 
-- Cluster readiness, node preparation, storage, DNS, TLS and network policy enforcement were not tested on a live cluster.
-- No production Argo application exists for this wrapper. Production deployment is not part of this change.
-- The plugin compatibility is based on the publisher's support statement for SonarQube `26.12`, not on a live test.
+The handles both PEM and a Base64 download without PEM headers. It copies the result as one line without printing the key or writing a second file.
+
+```sh
+(
+   set -e
+   set -o pipefail
+   key="$HOME/Downloads/private.key"
+
+   if grep -q '^-----BEGIN ' "$key"; then
+      openssl pkcs8 -topk8 -nocrypt -in "$key"
+   else
+      tr -d '[:space:]' < "$key" |
+      openssl base64 -d -A |
+      openssl pkcs8 -topk8 -nocrypt -inform DER
+   fi | tr -d '\r\n' | pbcopy
+) && echo "Private key copied. Paste it into Sonar."
+```

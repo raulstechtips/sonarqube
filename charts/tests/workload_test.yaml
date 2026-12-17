@@ -67,15 +67,18 @@ tests:
       - equal:
           path: spec.template.spec.initContainers[1].securityContext
           value: *restrictedInit
-  - it: verifies both pinned branch plugin assets over HTTPS before publishing to SonarQube
+  - it: installs both assets from a digest-pinned init image visible to the chart image scan
     template: charts/sonarqube/templates/sonarqube-sts.yaml
     asserts:
       - equal:
           path: spec.template.spec.initContainers[0].command
           value: [sh, -ec]
       - matchRegex:
+          path: spec.template.spec.initContainers[0].image
+          pattern: '^docker\.io/mc1arke/sonarqube-with-community-branch-plugin:[^@]+@sha256:[0-9a-f]{64}$'
+      - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
-          pattern: '(?s)releases/download/26\.12\.0.*--proto ''=https'' --proto-redir ''=https''.*7e2e3231ffb9562b90cbf52957ca1e0c7ff1d2b46c8ab7ebfa397b285e29b48c'' "\$jar".*10cb924e61bb35359ee05c63093fa3ace1b368fe36a8f310d3acdbc45dc16c00'' "\$zip".*sha256sum -c -.*unzip.*mv "\$jar"'
+          pattern: '(?s)cp -R /opt/sonarqube/web/\. /web/content/.*test -s /web/content/WEB-INF/web.xml.*cp "/opt/sonarqube/lib/community-branch-plugin/\$jar".*mv -f "/plugins/\$jar.tmp" "/plugins/\$jar"'
       - contains:
           path: spec.template.spec.initContainers[0].volumeMounts
           content: {name: sonarqube, mountPath: /plugins, subPath: extensions/plugins}
@@ -87,10 +90,10 @@ tests:
     asserts:
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: '(?m)^sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.12\.0\.jar=ce$'
+          pattern: '(?m)^sonar\.ce\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin\.jar=ce$'
       - matchRegex:
           path: data["sonar.properties"]
-          pattern: '(?m)^sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin-26\.12\.0\.jar=web$'
+          pattern: '(?m)^sonar\.web\.javaAdditionalOpts=-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin\.jar=web$'
       - notMatchRegex:
           path: data["sonar.properties"]
           pattern: '(?m)^sonar\.es\.bootstrap\.checks\.disable=true$'

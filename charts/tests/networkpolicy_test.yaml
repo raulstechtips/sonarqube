@@ -11,7 +11,7 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
-  - it: isolates the upstream Pod selector and only permits Traefik, DNS and PostgreSQL by default
+  - it: permits Traefik ingress and DNS, PostgreSQL and public HTTPS egress by default
     template: templates/networkpolicy.yaml
     asserts:
       - equal:
@@ -38,6 +38,11 @@ tests:
                   - podSelector:
                       matchLabels: {cnpg.io/cluster: sonarqube-cnpg-cluster}
                 ports: [{port: 5432, protocol: TCP}]
+              - to:
+                  - ipBlock:
+                      cidr: 0.0.0.0/0
+                      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16]
+                ports: [{port: 443, protocol: TCP}]
   - it: allows the exact SonarQube selector to connect to PostgreSQL on 5432
     template: charts/cnpg-cluster/templates/networkpolicy.yaml
     documentIndex: 0
