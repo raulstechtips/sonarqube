@@ -1,0 +1,31 @@
+global:
+  activeProfile: dev
+
+ingressRoute:
+  enabled: true
+  host: sonar.dev.raulstechtips.dev
+  tlsSecretName: dev-raulstechtips-tls
+
+sonarqube:
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      memory: 5Gi
+  persistence:
+    size: 32Gi # Preserve the existing dev claim.
+    storageClass: longhorn-storage-class-replicas-1
+  jdbcOverwrite:
+    jdbcUrl: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=require
+
+cnpg-cluster:
+  instances: 1
+  storage:
+    storageClass: longhorn-storage-class-replicas-1
+  walStorage:
+    storageClass: longhorn-storage-class-replicas-1
+  tls:
+    enabled: false
+  backup:
+    enabled: false

@@ -1,0 +1,29 @@
+{{- $route := .Values.ingressRoute | default dict }}
+{{- if $route.enabled }}
+{{- $app := index .Subcharts "sonarqube" }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    kubernetes.io/ingress.class: {{ $route.ingressClass | quote }}
+spec:
+  entryPoints:
+    {{- toYaml $route.entryPoints | nindent 4 }}
+  routes:
+    - kind: Rule
+      match: {{ printf "Host(`%s`)" (required "ingressRoute.host is required" $route.host) | quote }}
+      services:
+        - name: {{ include "sonarqube.fullname" $app }}
+          port: {{ $app.Values.service.externalPort }}
+    # Only the Sonar callback must take precedence over the shared /oauth2/ route.
+    - kind: Rule
+      match: {{ printf "Host(`%s`) && Path(`/oauth2/callback/saml`)" $route.host | quote }}
+      priority: 200
+      services:
+        - name: {{ include "sonarqube.fullname" $app }}
+          port: {{ $app.Values.service.externalPort }}
+  tls:
+    secretName: {{ required "ingressRoute.tlsSecretName is required" $route.tlsSecretName }}
+{{- end }}

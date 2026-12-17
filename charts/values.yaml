@@ -1,0 +1,140 @@
+# Set global.activeProfile to switch both the wrapper and CNPG.
+activeProfile: prod
+
+ingressRoute:
+  enabled: false
+  ingressClass: traefik-external
+  entryPoints: [websecure]
+
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+  publicEgress:
+    # Exclude private, loopback and link-local destinations from public HTTPS.
+    except:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 169.254.0.0/16
+
+sonarqube:
+  fullnameOverride: sonarqube
+  community:
+    enabled: true
+    buildNumber: "26.12.0.136340"
+  deploymentType: StatefulSet
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    externalPort: 9000
+    internalPort: 9000
+  ingress:
+    enabled: false
+  httproute:
+    enabled: false
+  networkPolicy:
+    enabled: false
+  jdbcOverwrite:
+    enabled: true
+    jdbcUrl: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=verify-full&sslrootcert=/etc/sonarqube/db-ca/ca.crt
+    jdbcUsername: app
+    jdbcSecretName: sonarqube-cnpg-cluster-app
+    jdbcSecretPasswordKey: password
+  monitoringPasscodeSecretName: sonarqube-monitoring-passcode
+  monitoringPasscodeSecretKey: SONAR_WEB_SYSTEMPASSCODE
+  persistence:
+    enabled: true
+    size: 30Gi
+    storageClass: longhorn-default-storage-class
+    accessMode: ReadWriteOnce
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      cpu: null # Remove the upstream CPU limit.
+      memory: 9Gi
+  initSysctl:
+    enabled: false
+  initFs:
+    enabled: false
+  elasticsearch:
+    configureNode: false
+    bootstrapChecks: true
+  serviceAccount:
+    automountToken: false
+  securityContext:
+    fsGroup: 0
+  containerSecurityContext: &restricted
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 0
+    seccompProfile:
+      type: RuntimeDefault
+    capabilities:
+      drop: [ALL]
+  sonarProperties:
+    sonar.web.javaAdditionalOpts: "-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin.jar=web"
+    sonar.ce.javaAdditionalOpts: "-javaagent:/opt/sonarqube/extensions/plugins/sonarqube-community-branch-plugin.jar=ce"
+  extraVolumes:
+    - name: branch-webapp
+      emptyDir:
+        sizeLimit: 100Mi
+    - name: db-ca
+      secret:
+        secretName: raulstechtips-internal-ca-key-pair
+        # Dev uses CNPG's own certificate. Prod's verify-full requires this file.
+        optional: true
+        items:
+          - key: ca.crt
+            path: ca.crt
+  extraVolumeMounts:
+    - name: branch-webapp
+      mountPath: /opt/sonarqube/web
+      subPath: content
+      readOnly: true
+    - name: db-ca
+      mountPath: /etc/sonarqube/db-ca
+      readOnly: true
+  # Use the same pinned image to install the plugin and scan it in Jenkins.
+  extraInitContainers:
+    - name: install-branch-plugin
+      image: docker.io/mc1arke/sonarqube-with-community-branch-plugin:26.12.0.136340-community@sha256:44afe5627d8c0b68ee8d6720b30f69bfa8a0339a0105175f556cbdd591070075
+      securityContext:
+        <<: *restricted
+        readOnlyRootFilesystem: true
+      command: [sh, -ec]
+      args:
+        - |
+          umask 022
+          jar=sonarqube-community-branch-plugin.jar
+          if [ -d /web/content ]; then chmod -R u+w /web/content; fi
+          rm -rf /web/content
+          mkdir /web/content
+          cp -R /opt/sonarqube/web/. /web/content/
+          test -s /web/content/WEB-INF/web.xml
+          cp "/opt/sonarqube/lib/community-branch-plugin/$jar" "/plugins/$jar.tmp"
+          test -s "/plugins/$jar.tmp"
+          rm -f /plugins/sonarqube-community-branch-plugin-*.jar
+          mv -f "/plugins/$jar.tmp" "/plugins/$jar"
+      volumeMounts:
+        - name: branch-webapp
+          mountPath: /web
+        - name: sonarqube
+          mountPath: /plugins
+          subPath: extensions/plugins
+
+cnpg-cluster:
+  fullnameOverride: sonarqube-cnpg-cluster
+  bootstrap:
+    database: app
+    owner: app
+  networkPolicy:
+    clients:
+      - matchLabels:
+          app: sonarqube
+          release: sonarqube

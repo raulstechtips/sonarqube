@@ -1,0 +1,70 @@
+suite: SonarQube TLS route
+templates:
+  - templates/ingressroute.yaml
+release:
+  name: sonarqube
+  namespace: sonarqube
+tests:
+  - it: does not expose a fresh production install
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: exposes a dev install
+    values: [../overrides.yaml]
+    asserts:
+      - hasDocuments:
+          count: 1
+  - it: can disable the configured dev route
+    values: [../overrides.yaml]
+    set:
+      ingressRoute.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: routes an explicitly configured hostname over the external TLS entry point
+    values: [../ci/all-on-values.yaml]
+    asserts:
+      - isAPIVersion:
+          of: traefik.io/v1alpha1
+      - isKind:
+          of: IngressRoute
+      - equal:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+          value: traefik-external
+      - equal:
+          path: spec
+          value:
+            entryPoints: [websecure]
+            routes:
+              - kind: Rule
+                match: Host(`sonar.example.test`)
+                services: [{name: sonarqube, port: 9000}]
+              - kind: Rule
+                match: Host(`sonar.example.test`) && Path(`/oauth2/callback/saml`)
+                priority: 200
+                services: [{name: sonarqube, port: 9000}]
+            tls:
+              secretName: ci-tls
+  - it: uses the dev host and TLS secret and targets the upstream Service port, not the Pod port
+    values: [../overrides.yaml]
+    set:
+      ingressRoute.enabled: true
+      sonarqube.fullnameOverride: sonar-dev-service
+      sonarqube.service.externalPort: 9444
+    asserts:
+      - equal:
+          path: spec.routes[0]
+          value:
+            kind: Rule
+            match: Host(`sonar.dev.raulstechtips.dev`)
+            services: [{name: sonar-dev-service, port: 9444}]
+      - equal:
+          path: spec.routes[1]
+          value:
+            kind: Rule
+            match: Host(`sonar.dev.raulstechtips.dev`) && Path(`/oauth2/callback/saml`)
+            priority: 200
+            services: [{name: sonar-dev-service, port: 9444}]
+      - equal:
+          path: spec.tls.secretName
+          value: dev-raulstechtips-tls

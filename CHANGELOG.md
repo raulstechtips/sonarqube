@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
+  - Enable the Jenkins package upload stage for the SonarQube Helm chart in GHCR.
+  - Install the branch plugin and matching web files from one digest-pinned init image that Jenkins discovers in the rendered chart.
+  - Route the exact SAML callback on the Sonar host to SonarQube ahead of the shared oauth2-proxy route.
+  - Generate Sonar's monitoring passcode on install and reuse the Kubernetes Secret on Helm upgrades.
+  - Add production and dev resource profiles without CPU limits or custom node labels, with three Longhorn replicas in production and one in dev for the Sonar volume.
+  - Add the README with operator prerequisites, admin bootstrap, readiness checks and Keycloak SAML setup.
+  - Add the Jenkins pipeline on `jenkins-shared-library@1.1.0` with Helm tests, Trivy and OpenGrep scans and a dev install that uses `overrides.yaml`.
+  - Add dev overrides with one CNPG instance, `longhorn-storage-class-replicas-1` storage and the `sonar.dev.raulstechtips.dev` host.
+  - Add a production NetworkPolicy that allows Traefik ingress on port 9000, DNS, CNPG on port 5432 and public HTTPS egress on port 443. The public rule excludes private, loopback and link-local IPv4 ranges.
+  - Add a Traefik HTTPS route enabled in dev with shared ingress class and entry point defaults.
+  - Add a dedicated CNPG database `sonarqube-cnpg-cluster` with JDBC credentials from its generated Secret.
+  - Add the SonarQube Community Build `26.12.0.136340` wrapper chart on upstream chart `2026.6.1000`.
+
+[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/48fe2df95f2993f0dcf2afd710c1d7bafe46818e...HEAD

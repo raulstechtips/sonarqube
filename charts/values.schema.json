@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "activeProfile": { "enum": ["dev", "prod"] },
+    "global": {
+      "type": "object",
+      "properties": {
+        "activeProfile": { "enum": ["dev", "prod"] }
+      }
+    },
+    "ingressRoute": {
+      "type": "object",
+      "required": ["enabled", "ingressClass", "entryPoints"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "host": { "type": "string", "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$" },
+        "tlsSecretName": { "type": "string", "minLength": 1 },
+        "ingressClass": { "type": "string", "minLength": 1 },
+        "entryPoints": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "const": "websecure" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "traefik": {
+          "type": "object",
+          "required": ["namespace", "podLabels"],
+          "properties": {
+            "namespace": { "type": "string", "minLength": 1 },
+            "podLabels": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        },
+        "publicEgress": {
+          "type": "object",
+          "required": ["except"],
+          "properties": {
+            "except": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+suite: Dedicated PostgreSQL and Secret wiring
+templates:
+  - charts/cnpg-cluster/templates/cluster.yaml
+  - charts/cnpg-cluster/templates/certificate.yaml
+  - charts/sonarqube/templates/jdbc-config.yaml
+  - charts/sonarqube/templates/sonarqube-sts.yaml
+  - charts/sonarqube/templates/pvc.yaml
+release:
+  name: sonarqube
+  namespace: sonarqube
+tests:
+  - it: provisions a dedicated PostgreSQL cluster with the generated app owner Secret
+    template: charts/cnpg-cluster/templates/cluster.yaml
+    asserts:
+      - isKind:
+          of: Cluster
+      - equal:
+          path: metadata.name
+          value: sonarqube-cnpg-cluster
+      - equal:
+          path: spec.bootstrap.initdb
+          value: {database: app, owner: app}
+  - it: uses the dev storage classes and encrypts JDBC without the internal CA
+    values: [../overrides.yaml]
+    asserts:
+      - template: charts/cnpg-cluster/templates/cluster.yaml
+        equal:
+          path: spec.instances
+          value: 1
+      - template: charts/cnpg-cluster/templates/cluster.yaml
+        equal:
+          path: spec.storage.storageClass
+          value: longhorn-storage-class-replicas-1
+      - template: charts/cnpg-cluster/templates/cluster.yaml
+        equal:
+          path: spec.walStorage.storageClass
+          value: longhorn-storage-class-replicas-1
+      - template: charts/cnpg-cluster/templates/cluster.yaml
+        isNull:
+          path: spec.backup
+      - template: charts/cnpg-cluster/templates/certificate.yaml
+        hasDocuments:
+          count: 0
+      - template: charts/sonarqube/templates/pvc.yaml
+        equal:
+          path: spec.storageClassName
+          value: longhorn-storage-class-replicas-1
+      - template: charts/sonarqube/templates/jdbc-config.yaml
+        equal:
+          path: data
+          value:
+            SONAR_JDBC_URL: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=require
+            SONAR_JDBC_USERNAME: app
+  - it: configures JDBC to verify the production primary hostname and CA
+    asserts:
+      - template: charts/sonarqube/templates/jdbc-config.yaml
+        equal:
+          path: data
+          value:
+            SONAR_JDBC_URL: jdbc:postgresql://sonarqube-cnpg-cluster-rw:5432/app?sslmode=verify-full&sslrootcert=/etc/sonarqube/db-ca/ca.crt
+            SONAR_JDBC_USERNAME: app
+      - template: charts/cnpg-cluster/templates/certificate.yaml
+        contains:
+          path: spec.dnsNames
+          content: sonarqube-cnpg-cluster-rw
+      - template: charts/sonarqube/templates/sonarqube-sts.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: db-ca
+            secret:
+              secretName: raulstechtips-internal-ca-key-pair
+              optional: true
+              items: [{key: ca.crt, path: ca.crt}]
+      - template: charts/sonarqube/templates/sonarqube-sts.yaml
+        contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: db-ca, mountPath: /etc/sonarqube/db-ca, readOnly: true}
+  - it: reads the JDBC password and system passcode from separate Secrets
+    template: charts/sonarqube/templates/sonarqube-sts.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content: {configMapRef: {name: sonarqube-jdbc-config}}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SONAR_JDBC_PASSWORD
+            valueFrom:
+              secretKeyRef: {name: sonarqube-cnpg-cluster-app, key: password}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SONAR_WEB_SYSTEMPASSCODE
+            valueFrom:
+              secretKeyRef: {name: sonarqube-monitoring-passcode, key: SONAR_WEB_SYSTEMPASSCODE}
