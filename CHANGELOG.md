@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [1.0.0] - 2026-12-25
+
+### Added
+
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Enable the Jenkins package upload stage for the SonarQube Helm chart in GHCR.
   - Install the branch plugin and matching web files from one digest-pinned init image that Jenkins discovers in the rendered chart.
@@ -28,4 +36,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
 
-[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/48fe2df95f2993f0dcf2afd710c1d7bafe46818e...HEAD
+[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/raulstechtips/sonarqube/releases/tag/1.0.0
