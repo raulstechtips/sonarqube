@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.0.1] - 2026-12-26
+
+### Changed
+
 - [DEVSECOPS-251](https://raulstechtips.atlassian.net/browse/DEVSECOPS-251)
   - Upgrade the `cnpg-cluster` chart from `1.0.0` to `1.0.1`. The database certificate is now valid for 90 days instead of 1 year.
-
-### Fixed
 
 ## [1.0.0] - 2026-12-25
 
@@ -39,5 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
 
-[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.1...HEAD
+[1.0.1]: https://github.com/raulstechtips/sonarqube/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/raulstechtips/sonarqube/releases/tag/1.0.0
