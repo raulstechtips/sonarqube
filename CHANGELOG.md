@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.0.2] - 2026-12-26
+
+### Changed
+
 - [DEVSECOPS-251](https://raulstechtips.atlassian.net/browse/DEVSECOPS-251)
   - Open a `cluster-config` pull request for `argo/prod/sonarqube.yaml` on each release (`argo-deploy`, `argo-release-targets`), and turn off the Helm install on dev (`helm-install`).
-
-### Fixed
 
 ## [1.0.1] - 2026-12-26
 
@@ -46,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
 
-[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.1...HEAD
+[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.2...HEAD
+[1.0.2]: https://github.com/raulstechtips/sonarqube/compare/1.0.1...1.0.2
 [1.0.1]: https://github.com/raulstechtips/sonarqube/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/raulstechtips/sonarqube/releases/tag/1.0.0
