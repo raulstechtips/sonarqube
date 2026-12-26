@@ -23,7 +23,7 @@ This document describes the configuration in this repository. It does not record
 | Dependency | Version | Repository |
 |---|---|---|
 | `sonarqube` | `2026.6.1000` | `https://SonarSource.github.io/helm-chart-sonarqube` |
-| `cnpg-cluster` | `0.2.0-main-60e1817-6` | `oci://ghcr.io/raulstechtips/charts` |
+| `cnpg-cluster` | `1.0.1` | `oci://ghcr.io/raulstechtips/charts` |
 
 The upstream chart's `appVersion` of `2026.6.0` is the paid Server version. This wrapper sets `sonarqube.community.enabled: true` and `sonarqube.community.buildNumber: "26.12.0.136340"`, so it runs the Community Build image. Do not set `sonarqube.edition` or `sonarqube.image.tag`.
 
