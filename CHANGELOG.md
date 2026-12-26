@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- [DEVSECOPS-251](https://raulstechtips.atlassian.net/browse/DEVSECOPS-251)
+  - Open a `cluster-config` pull request for `argo/prod/sonarqube.yaml` on each release (`argo-deploy`, `argo-release-targets`), and turn off the Helm install on dev (`helm-install`).
+
 ### Fixed
 
 ## [1.0.1] - 2026-12-26
