@@ -2,6 +2,8 @@ project-config:
   project-name: sonarqube
   project-namespace: sonarqube
   publish-targets: [ghcr]
+  argo-release-targets:
+    - sonarqube
   helm-overrides:
     - overrides.yaml
   pipeline-steps:
@@ -9,5 +11,4 @@ project-config:
     trivy-scan: true
     opengrep-scan: true
     helm-package-upload: true
-    helm-install: true
-    helm-clean-install: false
+    argo-deploy: true
