@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.0.3] - 2026-12-27
+
+### Changed
+
 - Dependency updates
   - Upgrade `jenkins-shared-library` from `1.2.0` to `1.3.0`.
   - Upgrade the `sonarqube` chart from `2026.6.1000` to `2026.6.1001`.
-
-### Fixed
 
 ## [1.0.2] - 2026-12-26
 
@@ -54,7 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [DEVSECOPS-250](https://raulstechtips.atlassian.net/browse/DEVSECOPS-250)
   - Upgrade `jenkins-shared-library` from `1.1.0` to `1.2.0`.
 
-[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.2...HEAD
+[Unreleased]: https://github.com/raulstechtips/sonarqube/compare/1.0.3...HEAD
+[1.0.3]: https://github.com/raulstechtips/sonarqube/compare/1.0.2...1.0.3
 [1.0.2]: https://github.com/raulstechtips/sonarqube/compare/1.0.1...1.0.2
 [1.0.1]: https://github.com/raulstechtips/sonarqube/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/raulstechtips/sonarqube/releases/tag/1.0.0
