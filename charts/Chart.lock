@@ -1,9 +1,9 @@
 dependencies:
 - name: sonarqube
   repository: https://SonarSource.github.io/helm-chart-sonarqube
-  version: 2026.6.1000
+  version: 2026.6.1001
 - name: cnpg-cluster
   repository: oci://ghcr.io/raulstechtips/charts
   version: 1.0.1
-digest: sha256:7cce1ed2f70ec59d614ee36ce53241e2e5ee715085eac6fcf3dc7355a31b30c2
-generated: "2026-12-25T20:22:13.515951-05:00"
+digest: sha256:48eca583142dc9cdf88581a9013caa89c9f2b30b5e427268f8339331e7fe1a99
+generated: "2026-12-27T08:36:21.312717025Z"
