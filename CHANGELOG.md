@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Dependency updates
+  - Upgrade `jenkins-shared-library` from `1.3.0` to `2.1.1`.
+
+- Dependency updates
   - Upgrade the `cnpg-cluster` chart from `1.0.2` to `1.1.1`.
 
 - Dependency updates
